@@ -67,6 +67,7 @@ details.sprint summary{gap:8px}
 }
 @media(max-width:720px){.hero,.cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.grid3{grid-template-columns:1fr}.meta{text-align:left}h1{font-size:28px}}
 
+.tbl td.mono,.tbl .chip{white-space:nowrap}
 .preview{border:2px dashed var(--pend);background:var(--pendbg)}.preview ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 </style></head><body><div class="wrap">
 <header><div>
@@ -208,13 +209,13 @@ function render(D) {
       const listActive = ov ? ov === "curso" : CFG.LIST_ACTIVE.test(lst);
       if (lst && !ov && !listClosed && !listPlanned && !listActive) ALERTS.push(`Estado de sprint no reconocido en ${esc(P.name)} · ${esc(l.n)}: <b>${esc(l.st)}</b> (se usaron las fechas)`);
       const dueMs = per.b ? Date.UTC(per.b.y, per.b.m, per.b.d, 23, 59, 59) + 4 * 3600e3 : (l.dd ? +l.dd : null); // cierra al terminar su último día (hora Venezuela)
-      const startMs = l.sd ? +l.sd : (per.a ? Date.UTC(per.a.y, per.a.m, per.a.d) : null);
+      const startMs = per.a ? Date.UTC(per.a.y, per.a.m, per.a.d) + 4 * 3600e3 : (l.sd ? +l.sd : null); // inicia al comenzar su primer día (hora Venezuela)
       if (sn > 0 && sd === sn) state = "done";
       else if (listClosed) state = "partial";
       else if (listActive) state = "active";
       else if (listPlanned) state = sn > 0 ? "active" : "planned";
       else if (dueMs && dueMs < nowMs) state = "partial";
-      else if (startMs && startMs > nowMs && sn === 0) state = "planned";
+      else if (startMs && startMs > nowMs) state = "planned"; // aún no comienza, aunque ya tenga tareas
       else state = "active";
       if (sn === 0 && state !== "planned") ALERTS.push(`${esc(P.name)} · SP-${l.num}: no tiene tareas con el campo <b>Proyectos HolaDOC</b> marcado`);
       const main = tasks.filter(t => t.l === l.id && !t.pa && !CFG.EXCLUDE_MAIN.some(x => low(t.n).startsWith(x)) && !CFG.CIERRE_IDS.includes(t.id) && +t.ct !== CFG.CIERRE_TYPE && t.src !== "B");
@@ -277,8 +278,8 @@ function render(D) {
       RS_SP++;
       if (s.state === "planned") {
         RS_PLAN++; PLN.push(`${s.code} ${P.name}`);
-        cards += `<div class="rscard"><div class="rsh"><b>${P.icon} ${P.name} · ${s.code}</b>${BADGE.planned}</div><div class="rsm">${s.per} · sin tareas aún</div></div>`;
-        rows += `<tr><td>${P.icon} ${P.name}</td><td class="mono">${s.code}</td><td>${s.per}</td><td class="num">—</td><td class="num">—</td><td>—</td><td>${BADGE.planned}</td></tr>`;
+        cards += `<div class="rscard"><div class="rsh"><b>${P.icon} ${P.name} · ${s.code}</b>${BADGE.planned}</div><div class="rsm">${s.per} · ${s.sn ? `${s.sn} tareas + sub · ${s.main.length} principales` : "sin tareas aún"}</div></div>`;
+        rows += `<tr><td>${P.icon} ${P.name}</td><td class="mono">${s.code}</td><td>${s.per}</td><td class="num">${s.sn || "—"}</td><td class="num">${s.sn ? s.main.length : "—"}</td><td>—</td><td>${BADGE.planned}</td></tr>`;
         return;
       }
       if (s.state === "done") RS_CLOSED++;
